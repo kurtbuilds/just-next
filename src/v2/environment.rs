@@ -25,10 +25,36 @@ pub fn find_dotenv(dir: &Path) -> Option<PathBuf> {
 
 /// Read a `.env` file into key/value pairs, in file order. A file that cannot
 /// be read yields nothing.
+///
+/// A SOPS-encrypted file is decrypted with the `sops` CLI. If that fails, exit:
+/// loading nothing, or the ciphertext, would fail later in an unrelated command.
 pub fn read_dotenv(path: &Path) -> Vec<(String, String)> {
-    let Ok(content) = std::fs::read_to_string(path) else {
+    let Ok(mut content) = std::fs::read_to_string(path) else {
         return Vec::new();
     };
+    if content.lines().any(|line| line.starts_with("sops_")) {
+        let output = std::process::Command::new("sops")
+            .arg("decrypt")
+            .arg(path)
+            .stderr(std::process::Stdio::inherit())
+            .output();
+        match output {
+            Ok(output) if output.status.success() => {
+                content = String::from_utf8_lossy(&output.stdout).into_owned();
+            }
+            Ok(_) => {
+                eprintln!("just: sops could not decrypt {}", path.display());
+                std::process::exit(1);
+            }
+            Err(error) => {
+                eprintln!(
+                    "just: could not run sops to decrypt {}: {error}",
+                    path.display()
+                );
+                std::process::exit(1);
+            }
+        }
+    }
     content.lines().filter_map(parse_dotenv_line).collect()
 }
 

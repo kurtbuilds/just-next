@@ -158,7 +158,7 @@ given: `just api/build` looks only in `api/`, never in its parents.
 
 | Feature | Behavior |
 |---------|----------|
-| `.env` files | Loaded automatically (`.env.local` takes precedence) |
+| `.env` files | Loaded automatically (`.env.local` takes precedence). A [SOPS](https://getsops.io)-encrypted file is decrypted with the `sops` CLI; if that fails, `just` exits |
 | `node_modules/.bin` | Added to `PATH` if present |
 | `target/debug` | Added to `PATH` (respects `$CARGO_TARGET_DIR`) |
 | Python virtualenv | Activated automatically (`.venv`, `venv`, or `.uv/venv`) |
