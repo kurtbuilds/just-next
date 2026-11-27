@@ -5,10 +5,12 @@ use crate::v2::ast::{Export, Settings};
 
 /// Find the `.env` file that applies to `dir`.
 ///
-/// Search order is `.env.local`, then `.env`, walking up the directory tree and
-/// stopping at the first directory that holds either.
+/// Search order is `.env.local`, then `.env`, then `env/local.env`, walking up
+/// the directory tree and stopping at the first directory that holds one.
+/// `env/local.env` suits a SOPS-encrypted file: tools such as sqlx parse any
+/// file named `.env` and reject SOPS metadata lines.
 pub fn find_dotenv(dir: &Path) -> Option<PathBuf> {
-    let candidates = [".env.local", ".env"];
+    let candidates = [".env.local", ".env", "env/local.env"];
     let mut dir = Some(dir);
     loop {
         let current = dir?;
